@@ -2,8 +2,8 @@
 # encoding:utf-8
 
 
-VERSION = '1.0.3'
-DATE = '2025 May 1'
+VERSION = '1.0.4'
+DATE = '2026 December 5'
 
 version_msg = f'''wirescale {VERSION} ({DATE})
 Copyright © 2024 Fernando Enzo Guarini
