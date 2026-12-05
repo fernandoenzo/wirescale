@@ -4,7 +4,6 @@
 
 import json
 import os
-import re
 import subprocess
 import sys
 from contextlib import ExitStack
@@ -182,14 +181,20 @@ class TSManager:
         except PermissionError:
             print(ErrorMessages.SUDO, file=sys.stderr, flush=True)
             sys.exit(1)
-        while True:
+        timeout = 20
+        while timeout > 0:
             result = subprocess.run(['ss', '-lunp4'], capture_output=True, text=True)
-            port: int = None
-            try:
-                generator = (int(match.group(1)) for match in (re.search(r':(\d+)', line) for line in result.stdout.split('\n') if 'tailscale' in line) if match)
-                port = next(generator)
-                next(generator)
-            except StopIteration:
-                if port:
-                    return port
-                ErrorMessages.send_error_message(local_message=ErrorMessages.TS_NO_PORT)
+            ports = set()
+            for line in result.stdout.split('\n'):
+                fields = line.split()
+                if len(fields) < 5 or 'tailscaled' not in line:
+                    continue
+                port = fields[3].rsplit(':', 1)[-1]
+                if port.isdigit():
+                    ports.add(int(port))
+            # Since Tailscale 1.106, magicsock binds min(16, GOMAXPROCS) SO_REUSEPORT sockets that share the same port
+            if len(ports) == 1:
+                return ports.pop()
+            timeout -= 0.1
+            sleep(0.1)
+        ErrorMessages.send_error_message(local_message=ErrorMessages.TS_NO_PORT)
