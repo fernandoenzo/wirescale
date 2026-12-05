@@ -27,7 +27,7 @@ wirescale/                          # Root
     │   ├── operations.py           # VPNOperation base class, UpgradeOperation, RecoverOperation — unified upgrade/recover flow
     │   ├── checkers.py             # Validation functions (config, interface, handshake, NAT, pubkeys)
     │   ├── systemd.py              # Systemd wrapper (already wraps systemctl — do NOT add to commands.py)
-    │   ├── tcp_client.py           # TCPClient — initiator side, run(operation) drives the message loop
+    │   ├── tcp_client.py           # TCPClient — initiator side, run(operation, stack) drives the message loop
     │   ├── tcp_server.py           # TCPServer — responder side of the TCP WebSocket flow
     │   ├── unix_client.py          # UnixClient — local CLI process connecting to the daemon
     │   ├── unix_server.py          # UnixServer — daemon-side UNIX socket handler, separate upgrade()/recover()
@@ -64,7 +64,7 @@ pip install -r requirements.txt
 sudo ./install.sh
 
 # Run directly
-sudo python3 -m wirescale daemon --start
+sudo python3 -m wirescale daemon start
 sudo wirescale upgrade <peer_name>
 
 # Compile-check a file (no tests exist)
@@ -97,7 +97,7 @@ Other helpers in `common.py`:
 
 ### Daemon startup
 
-When `wirescale daemon --start` runs inside systemd (`SYSTEMD_EXEC_PID` is set):
+When `wirescale daemon start` runs inside systemd (`SYSTEMD_EXEC_PID` is set):
 1. Copies the `wirescale-autoremove` script to `/run/wirescale/`.
 2. `UDPServer.occupy_port_41641()` — Binds a dummy UDP socket to port 41641 to prevent Tailscale from using it (Wirescale manages port allocation itself).
 3. Spawns three daemon threads:
@@ -122,8 +122,8 @@ UnixClient ──UNIX socket──▶ UnixServer ──TCP WebSocket──▶ TC
 ```
 
 1. **UnixClient** (CLI process): Connects to the local daemon via UNIX socket. Sends the user's command (upgrade/recover/stop). Receives status messages until success or error.
-2. **UnixServer** (daemon): Receives the UNIX message, queues it through semaphores, creates a `VPNOperation` (`UpgradeOperation` or `RecoverOperation`), and calls `TCPClient.run(operation)`.
-3. **TCPClient** (daemon, initiator side): Opens a TCP WebSocket to the remote peer's daemon. The unified `run(operation)` method drives the message loop: TOKEN → HELLO → ACK → operation-specific request/response → GO → execute. The `VPNOperation` strategy object (`UpgradeOperation` or `RecoverOperation`) encapsulates the differences between upgrade and recover flows.
+2. **UnixServer** (daemon): Receives the UNIX message, queues it through semaphores, creates a `VPNOperation` (`UpgradeOperation` or `RecoverOperation`), and calls `TCPClient.run(operation, stack)`.
+3. **TCPClient** (daemon, initiator side): Opens a TCP WebSocket to the remote peer's daemon. The unified `run(operation, stack)` method drives the message loop: TOKEN → HELLO → ACK → operation-specific request/response → GO → execute. The `VPNOperation` strategy object (`UpgradeOperation` or `RecoverOperation`) encapsulates the differences between upgrade and recover flows.
 4. **TCPServer** (daemon, responder side): Receives the TCP WebSocket connection. Processes the upgrade/recover request. Sends back the response. Waits for GO, then executes its side.
 
 ### Threading model
