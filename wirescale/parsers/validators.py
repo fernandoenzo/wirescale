@@ -42,10 +42,15 @@ def check_peer(value) -> IPv4Address:
 
 
 def check_existing_conf(value) -> Path:
-    res = RUN_DIR.joinpath(f'{value}.conf')
+    # Path.resolve follows '..' and Path.joinpath discards RUN_DIR for absolute values, so keep the lookup confined to RUN_DIR
+    if Path(value).is_absolute():
+        raise ArgumentTypeError(f"'{value}' must be an interface name, not a path")
+    res = RUN_DIR.joinpath(f'{value}.conf').resolve()
+    if RUN_DIR.resolve() not in res.parents:
+        raise ArgumentTypeError(f"'{value}' must be an interface name, not a path")
     if not res.exists():
         raise ArgumentTypeError(f"file '{res}' does not exist")
-    return res.resolve()
+    return res
 
 
 def check_existing_wg_interface(value):
