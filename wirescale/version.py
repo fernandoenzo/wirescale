@@ -2,7 +2,7 @@
 # encoding:utf-8
 
 
-VERSION = '1.0.4'
+VERSION = '1.1.0'
 DATE = '2026 December 5'
 
 version_msg = f'''wirescale {VERSION} ({DATE})
