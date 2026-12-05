@@ -51,7 +51,7 @@ and Tailscale’s unbeatable udp hole-punching capabilities to create a robust, 
 - `ping`
 - `python >= 3.11`
 - `systemd >= 252`
-- `tailscale >= 1.60`
+- `tailscale >= 1.106.4`
 - `wireguard-tools`
 
 ### Install
