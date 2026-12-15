@@ -98,7 +98,7 @@ class TSManager:
 
     @classmethod
     def my_name(cls) -> str:
-        return cls.status()['Self']['DNSName'].removesuffix(f'.{cls.dns_suffix()}')
+        return cls.status()['Self']['DNSName'].rstrip('.').removesuffix(f'.{cls.dns_suffix()}')
 
     @classmethod
     @lru_cache(maxsize=None)
@@ -119,7 +119,7 @@ class TSManager:
 
     @classmethod
     def peer_name(cls, ip: IPv4Address) -> str:
-        return cls.peer(ip)['DNSName'].removesuffix(f'.{cls.dns_suffix()}')
+        return cls.peer(ip)['DNSName'].rstrip('.').removesuffix(f'.{cls.dns_suffix()}')
 
     @classmethod
     def peer_ip(cls, name: str) -> IPv4Address:

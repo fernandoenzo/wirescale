@@ -24,7 +24,7 @@ _wirescale_completion() {
         local json_output=$(tailscale status --json 2> /dev/null)
         local suffix=$(echo "$json_output" | jq -r '.MagicDNSSuffix')
         # Remove the domain suffix from peer names
-        local peers=$(echo "$json_output" | jq -r --arg suffix ".$suffix" '.Peer[].DNSName | sub($suffix; "")')
+        local peers=$(echo "$json_output" | jq -r --arg suffix ".$suffix" '.Peer[].DNSName | rtrimstr(".") | sub($suffix; "")')
         COMPREPLY=($(compgen -W "$peers" -- "$cur"))
       elif [[ ${#words[@]} -gt 3 ]]; then
         # Offer additional options for 'upgrade' after the peer name is specified
